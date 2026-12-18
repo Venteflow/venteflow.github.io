@@ -267,8 +267,9 @@ function relances(){var t=today();return P.filter(function(p){return p.relance_l
 function badge(){var n=relances().length,b=$("bd-rel");b.textContent=n;b.hidden=!n;}
 
 /* ── Commissions ── */
-function caMois(k){var t=0;R.forEach(function(b){(b.paiements||[]).forEach(function(p){if(payReal(p)&&monthKey(p.date)===k)t+=+p.montant;});});return t;}
-function comMois(k){return Math.round(caMois(k)*(+ME.taux||0)/100);}
+var COM_FIXE=5000; function firstPay(b){var f=null;(b.paiements||[]).forEach(function(p){if(payReal(p)){var d=String(p.date||"");if(d&&(!f||d<f))f=d;}});return f;}
+function caMois(k){return R.filter(function(b){var f=firstPay(b);return f&&monthKey(f)===k;}).length;}
+function comMois(k){return caMois(k)*COM_FIXE;}
 function verseMois(k){return V.filter(function(v){return v.mois===k;}).reduce(function(a,v){return a+(+v.montant||0);},0);}
 function moisListe(){var s={};s[monthKey(today())]=1;R.forEach(function(b){(b.paiements||[]).forEach(function(p){if(payReal(p))s[monthKey(p.date)]=1;});});V.forEach(function(v){s[v.mois]=1;});return Object.keys(s).sort().reverse();}
 
@@ -285,7 +286,7 @@ function vAccueil(){var k=monthKey(today()),pm=P.filter(function(p){return month
     ab=R.filter(function(b){return (b.paiements||[]).some(function(p){return payReal(p)&&monthKey(p.date)===k;});}).length,rel=relances();
   var exp=R.filter(function(b){var d=daysTo(b.expire_le);return d!==null&&d>=0&&d<=3;});
   return '<div class="sec"><h2>Bonjour '+esc(String(ME.nom).split(" ")[0])+' 👋</h2><p class="hint" style="margin:-4px 0 12px">'+monthLabel(k)+'</p>'+
-    '<div class="kpis"><div class="kpi big"><span>Ma commission ce mois</span><b>'+money(comMois(k))+'</b><span>'+(+ME.taux||0)+' % de '+money(caMois(k))+' encaissés</span></div>'+
+    '<div class="kpis"><div class="kpi big"><span>Ma commission ce mois</span><b>'+money(comMois(k))+'</b><span>'+caMois(k)+' boutique'+(caMois(k)>1?'s':'')+' × '+money(COM_FIXE)+' (1er paiement)</span></div>'+
     '<div class="kpi"><span>Nouveaux prospects</span><b>'+pm+'</b></div><div class="kpi"><span>Boutiques inscrites</span><b>'+es+'</b></div><div class="kpi"><span>Boutiques qui ont payé</span><b>'+ab+'</b></div><div class="kpi"><span>Relances à faire</span><b style="color:'+(rel.length?"var(--bad)":"inherit")+'">'+rel.length+'</b></div></div></div>'+
     (exp.length?'<div class="sec"><h2>Essais qui finissent</h2>'+exp.map(function(b){var d=daysTo(b.expire_le);return '<div class="alert a-warn">⏳ <b>'+esc(b.nom)+'</b> : '+(d===0?"finit aujourd'hui":"finit dans "+d+" j")+'. Appelez pour l\'abonnement.</div>';}).join("")+'</div>':"")+
     '<div class="sec"><h2>À relancer aujourd\'hui</h2>'+(rel.length?rel.map(pCard).join(""):'<div class="card empty">Aucune relance aujourd\'hui. 👍</div>')+'</div>'+
@@ -304,7 +305,7 @@ function vPresenter(){return '<div class="sec"><h2>Présenter VenteFlow</h2><p c
     '<div class="sec"><h2>Montrer en vrai</h2><div class="card"><p style="margin:0 0 10px">Envoyez au commerçant la page de son métier et la vidéo de 30 secondes :</p><div class="acts" style="margin:0"><a class="btn btn-line btn-sm" href="'+SITE+'/#video" target="_blank" rel="noopener">▶️ La vidéo</a><a class="btn btn-line btn-sm" href="'+SITE+'" target="_blank" rel="noopener">🌐 Le site</a><button class="btn btn-wa btn-sm" data-act="sendsite">💬 Envoyer le site</button></div></div></div>'+
     '<div class="sec"><h2>Les prix</h2><div class="card">'+Object.keys(TARIFS).map(function(k){return '<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><b>'+esc(k)+'</b><span style="font-family:var(--display);font-weight:800;font-size:18px">'+money(TARIFS[k])+' <span class="hint" style="font-family:var(--body)">/ mois</span></span></div>';}).join("")+'<p class="hint" style="margin:10px 0 0">Toujours 7 jours d\'essai gratuit, sans engagement. Paiement par Wave ou Orange Money.</p></div></div>'+
     '<div class="sec"><h2>Répondre aux objections</h2>'+OBJ.map(function(o){return '<details class="obj"><summary>'+esc(o[0])+'</summary><p>'+esc(o[1])+'</p></details>';}).join("")+'</div>'+
-    '<div class="sec"><h2>Comment ça marche, en 4 étapes</h2><div class="card"><ol style="margin:0;padding-left:20px;line-height:1.7"><li>Vous inscrivez la boutique ici : <b>essai gratuit 7 jours</b>.</li><li>Le gérant reçoit ses identifiants sur WhatsApp et ouvre <b>venteflow.github.io</b>.</li><li>Vous l\'aidez à ajouter ses premiers produits et à faire une vente.</li><li>Avant la fin de l\'essai, il paie son abonnement à VenteFlow : <b>vous touchez '+(+ME.taux||0)+' %</b> de chaque paiement.</li></ol></div></div>';}
+    '<div class="sec"><h2>Comment ça marche, en 4 étapes</h2><div class="card"><ol style="margin:0;padding-left:20px;line-height:1.7"><li>Vous inscrivez la boutique ici : <b>essai gratuit 7 jours</b>.</li><li>Le gérant reçoit ses identifiants sur WhatsApp et ouvre <b>venteflow.github.io</b>.</li><li>Vous l\'aidez à ajouter ses premiers produits et à faire une vente.</li><li>Avant la fin de l\'essai, il paie son abonnement à VenteFlow : <b>vous touchez '+money(COM_FIXE)+'</b> dès son premier paiement.</li></ol></div></div>';}
 function vBoutiques(){
   return '<div class="sec"><h2>Mes boutiques ('+R.length+')</h2><p class="hint" style="margin:-4px 0 12px">Les boutiques que vous avez inscrites. Vous ne voyez pas leurs ventes, seulement leur abonnement et leur activité.</p>'+
     (R.length?R.map(function(b){var d=daysTo(b.expire_le),paid=(b.paiements||[]).filter(payReal),tot=paid.reduce(function(a,p){return a+(+p.montant);},0),st;
@@ -312,13 +313,13 @@ function vBoutiques(){
       var p=P.find(function(x){return x.boutique_id===b.id;});var tel=p&&p.tel;
       return '<div class="card"><div class="row"><div class="grow"><b class="ell" style="display:block;font-size:16px">'+esc(b.nom)+'</b><div class="hint">Inscrite le '+fdate(b.cree_le)+' · '+(b.expire_le?"jusqu'au "+fdate(b.expire_le):"sans échéance")+'</div></div>'+st+'</div>'+
         '<div class="hint" style="margin-top:6px">'+(b.vu_le?"📱 Application utilisée "+ago(b.vu_le):'<span style="color:var(--bad);font-weight:700">📱 Application jamais ouverte — passez l\'aider</span>')+'</div>'+
-        (paid.length?'<div class="hint" style="margin-top:4px">💳 '+paid.length+' paiement'+(paid.length>1?"s":"")+' · '+money(tot)+' · votre part : <b style="color:var(--ok)">'+money(tot*(+ME.taux||0)/100)+'</b></div>':"")+
+        (paid.length?'<div class="hint" style="margin-top:4px">💳 '+paid.length+' paiement'+(paid.length>1?"s":"")+' · '+money(tot)+' · votre commission : <b style="color:var(--ok)">'+money(COM_FIXE)+'</b></div>':"")+
         (tel?'<div class="acts"><a class="btn btn-line btn-sm" href="tel:+'+waNum(tel)+'">📞 Appeler</a><a class="btn btn-line btn-sm" href="'+wa(tel,"Bonjour, c'est "+ME.nom+" de VenteFlow. Comment se passe "+b.nom+" avec VenteFlow ?")+'" target="_blank" rel="noopener">💬 WhatsApp</a></div>':"")+'</div>';}).join(""):'<div class="card empty">Pas encore de boutique inscrite. Inscrivez votre premier prospect !</div>')+'</div>';}
 function vGains(){var ms=moisListe(),tot=0,ver=0;ms.forEach(function(k){tot+=comMois(k);ver+=verseMois(k);});
-  return '<div class="sec"><h2>Mes gains</h2><div class="kpis"><div class="kpi big"><span>Reste à recevoir</span><b>'+money(Math.max(0,tot-ver))+'</b><span>Taux : '+(+ME.taux||0)+' % de chaque paiement de vos boutiques</span></div><div class="kpi"><span>Total gagné</span><b>'+money(tot)+'</b></div><div class="kpi"><span>Déjà reçu</span><b>'+money(ver)+'</b></div></div></div>'+
-    '<div class="sec"><h2>Par mois</h2><div class="card" style="overflow-x:auto"><table class="tb"><thead><tr><th>Mois</th><th class="n">Encaissé</th><th class="n">Commission</th><th class="n">Reçu</th></tr></thead><tbody>'+
-    ms.map(function(k){return '<tr><td>'+monthLabel(k)+'</td><td class="n">'+money(caMois(k))+'</td><td class="n"><b>'+money(comMois(k))+'</b></td><td class="n">'+money(verseMois(k))+'</td></tr>';}).join("")+'</tbody></table></div>'+
-    '<p class="hint">Une commission compte quand VenteFlow a enregistré le paiement de la boutique. Les mois offerts ne comptent pas.</p></div>'+
+  return '<div class="sec"><h2>Mes gains</h2><div class="kpis"><div class="kpi big"><span>Reste à recevoir</span><b>'+money(Math.max(0,tot-ver))+'</b><span>'+money(COM_FIXE)+' par boutique inscrite, dès son premier paiement</span></div><div class="kpi"><span>Total gagné</span><b>'+money(tot)+'</b></div><div class="kpi"><span>Déjà reçu</span><b>'+money(ver)+'</b></div></div></div>'+
+    '<div class="sec"><h2>Par mois</h2><div class="card" style="overflow-x:auto"><table class="tb"><thead><tr><th>Mois</th><th class="n">Boutiques payées</th><th class="n">Commission</th><th class="n">Reçu</th></tr></thead><tbody>'+
+    ms.map(function(k){return '<tr><td>'+monthLabel(k)+'</td><td class="n">'+caMois(k)+'</td><td class="n"><b>'+money(comMois(k))+'</b></td><td class="n">'+money(verseMois(k))+'</td></tr>';}).join("")+'</tbody></table></div>'+
+    '<p class="hint">Vous gagnez '+money(COM_FIXE)+' une seule fois par boutique, le mois où VenteFlow enregistre son premier paiement. Les mois offerts ne comptent pas.</p></div>'+
     (V.length?'<div class="sec"><h2>Versements reçus</h2>'+V.map(function(v){return '<div class="card row"><div class="grow"><b>'+money(v.montant)+'</b><div class="hint">'+monthLabel(v.mois)+(v.mode?" · "+esc(v.mode):"")+'</div></div><span class="hint">'+fdate(v.verse_le)+'</span></div>';}).join("")+'</div>':"");}
 
 /* ── Fenêtres ── */

@@ -1,5 +1,5 @@
 /* VenteFlow — service worker : application disponible même sans internet */
-const V = 'vf-app-1';
+const V = 'vf-app-2';
 const CDN = [
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
   'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js',
@@ -48,11 +48,18 @@ self.addEventListener('fetch', e => {
   const u = new URL(req.url);
   if (u.protocol !== 'https:' && u.protocol !== 'http:') return;
   if (/supabase\.co$/.test(u.hostname)) return; // données : jamais mises en cache ici
-  if (req.mode === 'navigate' || (u.origin === self.location.origin && (u.pathname.endsWith('/') || u.pathname.endsWith('/index.html')))) {
+  const same = u.origin === self.location.origin;
+  const isApp = same && (u.pathname.endsWith('/') || u.pathname.endsWith('/index.html'));
+  // Les autres pages du site (commercial.html, devenir-commercial.html, confidentialite.html…) et l'appli
+  // des commerciaux ont leur propre vie : on ne les intercepte pas, sinon elles pourraient s'ouvrir à la place
+  // de la caisse (ou l'inverse).
+  if (same && !isApp && (req.mode === 'navigate' || /\.(html|webmanifest)$/.test(u.pathname))) return;
+  if (req.mode === 'navigate' && !same) return;
+  if (isApp) {
     e.respondWith(fromNetworkFirst(req));
     return;
   }
-  if (u.origin === self.location.origin) {
+  if (same) {
     if (u.pathname.endsWith('/sw.js')) return;
     e.respondWith(fromCacheThenUpdate(req));
     return;
